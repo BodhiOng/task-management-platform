@@ -43,3 +43,31 @@ export type TaskListResponse = {
     totalPages: number;
   };
 };
+
+export type TrackedEventName =
+  | 'registered'
+  | 'logged_in'
+  | 'task_created'
+  | 'task_updated'
+  | 'task_archived'
+  | 'comment_created';
+
+export type TrackedEvent = {
+  id: string;
+  name: TrackedEventName;
+  sessionId: string | null;
+  route: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  user: User | null;
+};
+
+export type EventListResponse = {
+  data: TrackedEvent[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};

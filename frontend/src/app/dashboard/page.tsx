@@ -7,6 +7,7 @@ import type { FormEvent } from 'react';
 import { AppShell } from '../../components/app-shell';
 import { useAuth } from '../../components/auth-provider';
 import { apiFetch } from '../../lib/api';
+import { trackEvent } from '../../lib/tracking';
 import type { Task, TaskListResponse, TaskPriority, TaskStatus } from '../../lib/types';
 
 const statusLabels: Record<TaskStatus, string> = {
@@ -127,7 +128,7 @@ function CreateTaskForm({ onCreated }: { onCreated: () => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError('');
-    try { await apiFetch<Task>('/tasks', { method: 'POST', body: JSON.stringify({ title, description, priority }) }); setTitle(''); setDescription(''); onCreated(); }
+    try { const task = await apiFetch<Task>('/tasks', { method: 'POST', body: JSON.stringify({ title, description, priority }) }); void trackEvent('task_created', { taskId: task.id }); setTitle(''); setDescription(''); onCreated(); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to create task'); }
     finally { setSaving(false); }
   }

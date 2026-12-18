@@ -7,6 +7,7 @@ import type { FormEvent } from 'react';
 import { AppShell } from '../../../../components/app-shell';
 import { useAuth } from '../../../../components/auth-provider';
 import { apiFetch } from '../../../../lib/api';
+import { trackEvent } from '../../../../lib/tracking';
 import type { Comment, Task, TaskPriority, TaskStatus } from '../../../../lib/types';
 
 export default function TaskDetailPage() {
@@ -43,7 +44,7 @@ export default function TaskDetailPage() {
 
   async function saveTask(values: { title: string; description: string; status: TaskStatus; priority: TaskPriority }) {
     setSaving(true); setError('');
-    try { const updated = await apiFetch<Task>(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify(values) }); setTask(updated); setEditing(false); }
+    try { const updated = await apiFetch<Task>(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify(values) }); void trackEvent('task_updated', { taskId: task.id, fields: Object.keys(values) }); setTask(updated); setEditing(false); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to update task'); }
     finally { setSaving(false); }
   }
@@ -51,14 +52,14 @@ export default function TaskDetailPage() {
   async function archiveTask() {
     if (!window.confirm('Archive this task?')) return;
     setSaving(true);
-    try { await apiFetch(`/tasks/${task.id}`, { method: 'DELETE' }); router.replace('/dashboard'); }
+    try { await apiFetch(`/tasks/${task.id}`, { method: 'DELETE' }); void trackEvent('task_archived', { taskId: task.id }); router.replace('/dashboard'); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to archive task'); setSaving(false); }
   }
 
   async function addComment(event: FormEvent) {
     event.preventDefault();
     if (!commentBody.trim()) return;
-    try { const comment = await apiFetch<Comment>(`/tasks/${task.id}/comments`, { method: 'POST', body: JSON.stringify({ body: commentBody }) }); setComments((current) => [...current, comment]); setCommentBody(''); }
+    try { const comment = await apiFetch<Comment>(`/tasks/${task.id}/comments`, { method: 'POST', body: JSON.stringify({ body: commentBody }) }); void trackEvent('comment_created', { taskId: task.id, commentId: comment.id }); setComments((current) => [...current, comment]); setCommentBody(''); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to add comment'); }
   }
 

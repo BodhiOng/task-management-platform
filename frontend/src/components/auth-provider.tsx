@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { apiFetch, clearToken, saveToken } from '../lib/api';
 import type { AuthResponse, User } from '../lib/types';
+import { trackEvent } from '../lib/tracking';
 
 type AuthContextValue = {
   user: User | null;
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         saveToken(result.accessToken);
         setUser(result.user);
+        void trackEvent('logged_in', { authMethod: 'password' });
       },
       async register(email, password) {
         const result = await apiFetch<AuthResponse>('/auth/register', {
@@ -54,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         saveToken(result.accessToken);
         setUser(result.user);
+        void trackEvent('registered', { authMethod: 'password' });
       },
       logout() {
         clearToken();

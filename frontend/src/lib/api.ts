@@ -41,3 +41,13 @@ export function saveToken(token: string) {
 export function clearToken() {
   window.localStorage.removeItem('task_platform_token');
 }
+
+export function getSessionId() {
+  const key = 'task_platform_session';
+  let sessionId = window.localStorage.getItem(key);
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    window.localStorage.setItem(key, sessionId);
+  }
+  return sessionId;
+}

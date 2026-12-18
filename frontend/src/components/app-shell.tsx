@@ -18,11 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <nav className="flex items-center gap-3 text-sm">
             {user && <span className="hidden text-slate-500 sm:inline">{user.email}</span>}
-            {user?.role === 'admin' && (
-              <span className="rounded-full bg-violet-100 px-3 py-1 font-semibold text-violet-700">
-                Admin
-              </span>
-            )}
+            {user?.role === 'admin' && <Link href="/events" className="rounded-full bg-violet-100 px-3 py-1 font-semibold text-violet-700 hover:bg-violet-200">Event audit</Link>}
             <button
               type="button"
               onClick={() => {
