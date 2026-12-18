@@ -10,7 +10,7 @@
     "test:backend": "npm test --prefix backend",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
-    "db:migrate": "docker compose exec -T postgres psql -U task_user -d task_management < database/schema/001_initial_schema.sql",
+    "db:migrate": "docker compose exec -T postgres psql -U task_user -d task_management < database/schema/001_initial_schema.sql && docker compose exec -T postgres psql -U task_user -d task_management < database/schema/002_add_task_archived_at.sql",
     "db:seed": "docker compose exec -T postgres psql -U task_user -d task_management < database/seeds/001_seed_data.sql"
   }
 }

@@ -6,6 +6,7 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { Roles } from './decorators/roles.decorator.js';
 import { AuthService } from './auth.service.js';
@@ -19,6 +20,7 @@ import { UserRole } from '../database/entities/user.entity.js';
 type AuthenticatedRequest = ExpressRequest & { user: AuthenticatedUser };
 
 @Controller('auth')
+@ApiTags('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
@@ -33,12 +35,14 @@ export class AuthController {
   }
 
   @Get('me')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   me(@Request() request: AuthenticatedRequest) {
     return { user: request.user };
   }
 
   @Get('admin-check')
+  @ApiBearerAuth()
   @Roles(UserRole.ADMIN)
   @UseGuards(JwtAuthGuard, RolesGuard)
   adminCheck(@Request() request: AuthenticatedRequest) {

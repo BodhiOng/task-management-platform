@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   priority task_priority NOT NULL DEFAULT 'medium',
   created_by_id uuid NOT NULL REFERENCES users(id),
   assignee_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  archived_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

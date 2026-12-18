@@ -44,6 +44,9 @@ export class Task {
   @Column({ type: 'enum', enum: TaskPriority, default: TaskPriority.MEDIUM })
   priority!: TaskPriority;
 
+  @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
+  archivedAt!: Date | null;
+
   @ManyToOne(() => User, (user) => user.createdTasks, { nullable: false })
   @JoinColumn({ name: 'created_by_id' })
   creator!: User;

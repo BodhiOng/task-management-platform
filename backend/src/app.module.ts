@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 import { Comment } from './database/entities/comment.entity.js';
 import { Event } from './database/entities/event.entity.js';
 import { Task } from './database/entities/task.entity.js';
@@ -11,6 +12,7 @@ import { User } from './database/entities/user.entity.js';
 @Module({
   imports: [
     AuthModule,
+    TasksModule,
     TypeOrmModule.forRoot({
       type: 'postgres',
       url:
