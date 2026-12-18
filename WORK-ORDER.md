@@ -74,15 +74,6 @@
 - Test task filtering and pagination.
 - Test comment creation and event ingestion.
 - Add one frontend critical-flow test if time allows.
-- Complete README setup, database, seed, API, and test instructions.
+- Complete README setup, database, seed, API, and test instru*ctions.*
 - Document design decisions and event verification.
 - Run lint, tests, and production builds.
-
-## Time limit
-
-- Commits 1–5: approximately 2 hours.
-- Commit 6: approximately 1 hour.
-- Commit 7: approximately 20 minutes.
-- Commit 8: approximately 40 minutes.
-- Keep the remaining time for bug fixing.
-- Skip optional features unless the core workflow works.
