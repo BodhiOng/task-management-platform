@@ -36,13 +36,16 @@ export class TasksController {
   ) {}
 
   @Get()
-  list(@Query() query: TaskQueryDto) {
-    return this.tasksService.list(query);
+  list(@Query() query: TaskQueryDto, @Request() request: AuthenticatedRequest) {
+    return this.tasksService.list(query, request.user);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tasksService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() request: AuthenticatedRequest,
+  ) {
+    return this.tasksService.findOne(id, request.user);
   }
 
   @Post()
@@ -76,8 +79,11 @@ export class TasksController {
   }
 
   @Get(':taskId/comments')
-  listComments(@Param('taskId', ParseUUIDPipe) taskId: string) {
-    return this.tasksService.listComments(taskId);
+  listComments(
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+    @Request() request: AuthenticatedRequest,
+  ) {
+    return this.tasksService.listComments(taskId, request.user);
   }
 
   @Post(':taskId/comments')

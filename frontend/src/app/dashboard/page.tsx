@@ -8,7 +8,7 @@ import { AppShell } from '../../components/app-shell';
 import { useAuth } from '../../components/auth-provider';
 import { apiFetch } from '../../lib/api';
 import { trackEvent } from '../../lib/tracking';
-import type { Task, TaskListResponse, TaskPriority, TaskStatus } from '../../lib/types';
+import type { Task, TaskListResponse, TaskPriority, TaskStatus, User } from '../../lib/types';
 
 const statusLabels: Record<TaskStatus, string> = {
   todo: 'To do',
@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {
     if (!authLoading && !user) router.replace('/login');
@@ -53,6 +54,11 @@ export default function DashboardPage() {
       .catch((caught) => setError(caught instanceof Error ? caught.message : 'Unable to load tasks'))
       .finally(() => setLoading(false));
   }, [page, priority, refreshKey, search, sortBy, sortOrder, status, user]);
+
+  useEffect(() => {
+    if (user?.role !== 'admin') return;
+    apiFetch<User[]>('/auth/users').then(setUsers).catch(() => setUsers([]));
+  }, [user]);
 
   if (authLoading || !user) {
     return <div className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-500">Loading workspace…</div>;
@@ -72,7 +78,7 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        {showCreate && <CreateTaskForm onCreated={() => { setShowCreate(false); setPage(1); setRefreshKey((value) => value + 1); }} />}
+        {showCreate && <CreateTaskForm users={users} onCreated={() => { setShowCreate(false); setPage(1); setRefreshKey((value) => value + 1); }} />}
 
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
@@ -119,19 +125,20 @@ function TaskCard({ task }: { task: Task }) {
   );
 }
 
-function CreateTaskForm({ onCreated }: { onCreated: () => void }) {
+function CreateTaskForm({ users, onCreated }: { users: User[]; onCreated: () => void }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [assigneeId, setAssigneeId] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError('');
-    try { const task = await apiFetch<Task>('/tasks', { method: 'POST', body: JSON.stringify({ title, description, priority }) }); void trackEvent('task_created', { taskId: task.id }); setTitle(''); setDescription(''); onCreated(); }
+    try { const task = await apiFetch<Task>('/tasks', { method: 'POST', body: JSON.stringify({ title, description, priority, assigneeId: assigneeId || undefined }) }); void trackEvent('task_created', { taskId: task.id }); setTitle(''); setDescription(''); setAssigneeId(''); onCreated(); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to create task'); }
     finally { setSaving(false); }
   }
 
-  return <form onSubmit={submit} className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50 p-5"><h2 className="font-semibold">Create task</h2><div className="mt-4 grid gap-3 md:grid-cols-2"><input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Task title" className="rounded-xl border border-slate-300 bg-white px-4 py-3" /><select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="rounded-xl border border-slate-300 bg-white px-4 py-3"><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option></select><textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Description (optional)" rows={3} className="rounded-xl border border-slate-300 bg-white px-4 py-3 md:col-span-2" /></div>{error && <p className="mt-3 text-sm text-red-700">{error}</p>}<button disabled={saving} className="mt-4 rounded-xl bg-cyan-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? 'Creating…' : 'Create task'}</button></form>;
+  return <form onSubmit={submit} className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50 p-5"><h2 className="font-semibold">Create task</h2><div className="mt-4 grid gap-3 md:grid-cols-2"><input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Task title" className="rounded-xl border border-slate-300 bg-white px-4 py-3" /><select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="rounded-xl border border-slate-300 bg-white px-4 py-3"><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option></select>{users.length > 0 && <select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="rounded-xl border border-slate-300 bg-white px-4 py-3 md:col-span-2"><option value="">Unassigned</option>{users.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.email} ({candidate.role})</option>)}</select>}<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Description (optional)" rows={3} className="rounded-xl border border-slate-300 bg-white px-4 py-3 md:col-span-2" /></div>{error && <p className="mt-3 text-sm text-red-700">{error}</p>}<button disabled={saving} className="mt-4 rounded-xl bg-cyan-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? 'Creating…' : 'Create task'}</button></form>;
 }

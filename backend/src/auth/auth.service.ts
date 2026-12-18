@@ -60,6 +60,15 @@ export class AuthService {
     return this.createAuthResponse(user);
   }
 
+  async listUsers() {
+    const users = await this.users.find({
+      select: { id: true, email: true, role: true },
+      order: { email: 'ASC' },
+    });
+
+    return users;
+  }
+
   private async createAuthResponse(user: User): Promise<AuthResponse> {
     const payload: AuthenticatedUser = {
       sub: user.id,

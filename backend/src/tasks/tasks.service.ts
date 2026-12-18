@@ -23,12 +23,18 @@ export class TasksService {
     private readonly comments: Repository<Comment>,
   ) {}
 
-  async list(query: TaskQueryDto) {
+  async list(query: TaskQueryDto, user: AuthenticatedUser) {
     const queryBuilder = this.tasks
       .createQueryBuilder('task')
       .leftJoinAndSelect('task.creator', 'creator')
       .leftJoinAndSelect('task.assignee', 'assignee')
       .where('task.archivedAt IS NULL');
+
+    if (user.role !== UserRole.ADMIN) {
+      queryBuilder.andWhere('(creator.id = :userId OR assignee.id = :userId)', {
+        userId: user.sub,
+      });
+    }
 
     if (query.status) {
       queryBuilder.andWhere('task.status = :status', { status: query.status });
@@ -67,7 +73,7 @@ export class TasksService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, user?: AuthenticatedUser) {
     const task = await this.tasks.findOne({
       where: { id },
       relations: { creator: true, assignee: true },
@@ -77,10 +83,21 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
+    if (
+      user &&
+      user.role !== UserRole.ADMIN &&
+      task.creator?.id !== user.sub &&
+      task.assignee?.id !== user.sub
+    ) {
+      throw new NotFoundException('Task not found');
+    }
+
     return task;
   }
 
   async create(dto: CreateTaskDto, user: AuthenticatedUser) {
+    this.assertAssignmentPermission(dto.assigneeId, user);
+
     const task = this.tasks.create({
       title: dto.title.trim(),
       description: dto.description?.trim() ?? null,
@@ -94,30 +111,33 @@ export class TasksService {
   }
 
   async update(id: string, dto: UpdateTaskDto, user: AuthenticatedUser) {
-    const task = await this.findOne(id);
+    const task = await this.findOne(id, user);
     this.assertCanManage(task, user);
+    this.assertAssignmentPermission(dto.assigneeId, user);
 
     if (dto.title !== undefined) task.title = dto.title.trim();
     if (dto.description !== undefined) task.description = dto.description.trim();
     if (dto.status !== undefined) task.status = dto.status;
     if (dto.priority !== undefined) task.priority = dto.priority;
     if (dto.assigneeId !== undefined) {
-      task.assignee = { id: dto.assigneeId } as Task['assignee'];
+      task.assignee = dto.assigneeId
+        ? ({ id: dto.assigneeId } as Task['assignee'])
+        : null;
     }
 
     return this.tasks.save(task);
   }
 
   async archive(id: string, user: AuthenticatedUser) {
-    const task = await this.findOne(id);
+    const task = await this.findOne(id, user);
     this.assertCanManage(task, user);
     task.archivedAt = new Date();
     await this.tasks.save(task);
     return { message: 'Task archived' };
   }
 
-  async listComments(taskId: string) {
-    await this.findOne(taskId);
+  async listComments(taskId: string, user: AuthenticatedUser) {
+    await this.findOne(taskId, user);
     return this.comments.find({
       where: { task: { id: taskId } },
       relations: { author: true },
@@ -130,7 +150,7 @@ export class TasksService {
     dto: CreateCommentDto,
     user: AuthenticatedUser,
   ) {
-    const task = await this.findOne(taskId);
+    const task = await this.findOne(taskId, user);
     const comment = this.comments.create({
       body: dto.body.trim(),
       task,
@@ -145,6 +165,12 @@ export class TasksService {
 
     if (!isAdmin && !isOwner) {
       throw new ForbiddenException('You do not have permission to manage this task');
+    }
+  }
+
+  private assertAssignmentPermission(assigneeId: string | null | undefined, user: AuthenticatedUser) {
+    if (assigneeId !== undefined && user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('Only admins can assign tasks');
     }
   }
 }

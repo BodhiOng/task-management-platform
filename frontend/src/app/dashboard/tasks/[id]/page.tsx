@@ -8,7 +8,7 @@ import { AppShell } from '../../../../components/app-shell';
 import { useAuth } from '../../../../components/auth-provider';
 import { apiFetch } from '../../../../lib/api';
 import { trackEvent } from '../../../../lib/tracking';
-import type { Comment, Task, TaskPriority, TaskStatus } from '../../../../lib/types';
+import type { Comment, Task, TaskPriority, TaskStatus, User } from '../../../../lib/types';
 
 export default function TaskDetailPage() {
   return (
@@ -35,6 +35,7 @@ function TaskDetailPageContent() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [commentBody, setCommentBody] = useState('');
+  const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {
     if (!authLoading && !user) router.replace('/login');
@@ -42,11 +43,13 @@ function TaskDetailPageContent() {
 
   useEffect(() => {
     if (!user || !params.id) return;
+    const usersRequest = user.role === 'admin' ? apiFetch<User[]>('/auth/users') : Promise.resolve([] as User[]);
     Promise.all([
       apiFetch<Task>(`/tasks/${params.id}`),
       apiFetch<Comment[]>(`/tasks/${params.id}/comments`),
+      usersRequest,
     ])
-      .then(([loadedTask, loadedComments]) => { setTask(loadedTask); setComments(loadedComments); })
+      .then(([loadedTask, loadedComments, loadedUsers]) => { setTask(loadedTask); setComments(loadedComments); setUsers(loadedUsers); })
       .catch((caught) => setError(caught instanceof Error ? caught.message : 'Unable to load task'))
       .finally(() => setLoading(false));
   }, [params.id, user]);
@@ -56,7 +59,7 @@ function TaskDetailPageContent() {
 
   const canManage = user.role === 'admin' || task.creator?.id === user.id || task.assignee?.id === user.id;
 
-  async function saveTask(values: { title: string; description: string; status: TaskStatus; priority: TaskPriority }) {
+  async function saveTask(values: { title: string; description: string; status: TaskStatus; priority: TaskPriority; assigneeId?: string | null }) {
     setSaving(true); setError('');
     try { const updated = await apiFetch<Task>(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify(values) }); void trackEvent('task_updated', { taskId: task.id, fields: Object.keys(values) }); setTask(updated); setEditing(false); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to update task'); }
@@ -83,7 +86,7 @@ function TaskDetailPageContent() {
         <Link href="/dashboard" className="text-sm font-semibold text-cyan-700">← Back to tasks</Link>
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            {editing ? <EditTaskForm task={task} saving={saving} onCancel={() => setEditing(false)} onSave={saveTask} /> : <>
+            {editing ? <EditTaskForm task={task} users={users} saving={saving} onCancel={() => setEditing(false)} onSave={saveTask} /> : <>
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start"><div><p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-700">Task detail</p><h1 className="mt-2 text-3xl font-bold">{task.title}</h1></div><div className="flex gap-2"><span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600">{task.status.replace('_', ' ')}</span><span className="rounded-full bg-cyan-50 px-3 py-1 text-sm font-semibold text-cyan-700">{task.priority}</span></div></div>
               <p className="mt-6 whitespace-pre-wrap leading-7 text-slate-600">{task.description || 'No description provided.'}</p>
               {canManage && <div className="mt-8 flex flex-wrap gap-3"><button onClick={() => setEditing(true)} className="rounded-xl bg-slate-950 px-4 py-3 font-semibold text-white hover:bg-slate-800">Edit task</button><button onClick={archiveTask} disabled={saving} className="rounded-xl border border-red-200 px-4 py-3 font-semibold text-red-700 hover:bg-red-50">Archive task</button></div>}
@@ -98,10 +101,11 @@ function TaskDetailPageContent() {
   );
 }
 
-function EditTaskForm({ task, saving, onCancel, onSave }: { task: Task; saving: boolean; onCancel: () => void; onSave: (values: { title: string; description: string; status: TaskStatus; priority: TaskPriority }) => void }) {
+function EditTaskForm({ task, users, saving, onCancel, onSave }: { task: Task; users: User[]; saving: boolean; onCancel: () => void; onSave: (values: { title: string; description: string; status: TaskStatus; priority: TaskPriority; assigneeId?: string | null }) => void }) {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
-  return <form onSubmit={(event) => { event.preventDefault(); onSave({ title, description, status, priority }); }}><p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-700">Edit task</p><input required value={title} onChange={(event) => setTitle(event.target.value)} className="mt-3 w-full rounded-xl border border-slate-300 px-4 py-3 text-2xl font-bold" /><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} className="mt-4 w-full rounded-xl border border-slate-300 px-4 py-3" /><div className="mt-4 grid gap-3 sm:grid-cols-2"><select value={status} onChange={(event) => setStatus(event.target.value as TaskStatus)} className="rounded-xl border border-slate-300 px-4 py-3"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select><select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="rounded-xl border border-slate-300 px-4 py-3"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div><div className="mt-5 flex gap-3"><button disabled={saving} className="rounded-xl bg-slate-950 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save changes'}</button><button type="button" onClick={onCancel} className="rounded-xl border border-slate-300 px-4 py-3 font-semibold">Cancel</button></div></form>;
+  const [assigneeId, setAssigneeId] = useState(task.assignee?.id ?? '');
+  return <form onSubmit={(event) => { event.preventDefault(); onSave({ title, description, status, priority, assigneeId: assigneeId || null }); }}><p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-700">Edit task</p><input required value={title} onChange={(event) => setTitle(event.target.value)} className="mt-3 w-full rounded-xl border border-slate-300 px-4 py-3 text-2xl font-bold" /><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} className="mt-4 w-full rounded-xl border border-slate-300 px-4 py-3" /><div className="mt-4 grid gap-3 sm:grid-cols-2"><select value={status} onChange={(event) => setStatus(event.target.value as TaskStatus)} className="rounded-xl border border-slate-300 px-4 py-3"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select><select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="rounded-xl border border-slate-300 px-4 py-3"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>{users.length > 0 && <select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="rounded-xl border border-slate-300 px-4 py-3 sm:col-span-2"><option value="">Unassigned</option>{users.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.email} ({candidate.role})</option>)}</select>}</div><div className="mt-5 flex gap-3"><button disabled={saving} className="rounded-xl bg-slate-950 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save changes'}</button><button type="button" onClick={onCancel} className="rounded-xl border border-slate-300 px-4 py-3 font-semibold">Cancel</button></div></form>;
 }

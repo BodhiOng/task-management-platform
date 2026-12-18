@@ -79,6 +79,14 @@ export class AuthController {
     };
   }
 
+  @Get('users')
+  @ApiBearerAuth()
+  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  listUsers() {
+    return this.authService.listUsers();
+  }
+
   private getSessionId(request: ExpressRequest) {
     const sessionId = request.headers['x-session-id'];
     return Array.isArray(sessionId) ? sessionId[0] : sessionId;

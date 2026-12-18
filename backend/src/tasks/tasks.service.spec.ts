@@ -44,7 +44,11 @@ describe('TasksService', () => {
       sortOrder: 'ASC',
     } as const);
 
-    const result = await service.list(query);
+    const result = await service.list(query, {
+      sub: 'admin-1',
+      email: 'admin@example.com',
+      role: UserRole.ADMIN,
+    });
 
     expect(queryBuilder.skip).toHaveBeenCalledWith(20);
     expect(queryBuilder.take).toHaveBeenCalledWith(10);
