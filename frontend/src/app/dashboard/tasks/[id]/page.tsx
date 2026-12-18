@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AppShell } from '../../../../components/app-shell';
 import { useAuth } from '../../../../components/auth-provider';
@@ -11,6 +11,20 @@ import { trackEvent } from '../../../../lib/tracking';
 import type { Comment, Task, TaskPriority, TaskStatus } from '../../../../lib/types';
 
 export default function TaskDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-500">
+          Loading task…
+        </div>
+      }
+    >
+      <TaskDetailPageContent />
+    </Suspense>
+  );
+}
+
+function TaskDetailPageContent() {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const params = useParams<{ id: string }>();
