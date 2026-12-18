@@ -55,7 +55,7 @@
 - Protect authenticated pages.
 - Add responsive task list and detail view.
 - Add task creation, editing, and deletion/archive controls.
-- Add search, filters, sorting, and pagination.
+- Add search, filters, sorting, and pagination.\`\`\`
 - Add comments list and comment form.
 - Add role-aware navigation.
 

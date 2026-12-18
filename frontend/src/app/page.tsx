@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const features = [
   { title: "Organize work", description: "Create tasks with clear owners, priorities, and statuses." },
   { title: "Keep context together", description: "Use task comments to keep decisions and updates close to the work." },
@@ -17,12 +19,12 @@ export default function Home() {
             Plan work, collaborate with your team, and move tasks from idea to done with a focused workflow built for clarity.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <a href="/login" className="rounded-full bg-cyan-300 px-6 py-3 font-semibold text-slate-950 transition hover:bg-cyan-200">
+            <Link href="/login" className="rounded-full bg-cyan-300 px-6 py-3 font-semibold text-slate-950 transition hover:bg-cyan-200">
               Sign in
-            </a>
-            <a href="/register" className="rounded-full border border-slate-600 px-6 py-3 font-semibold text-white transition hover:border-cyan-300 hover:text-cyan-300">
+            </Link>
+            <Link href="/register" className="rounded-full border border-slate-600 px-6 py-3 font-semibold text-white transition hover:border-cyan-300 hover:text-cyan-300">
               Create an account
-            </a>
+            </Link>
           </div>
         </div>
         <div className="mt-20 grid gap-5 md:grid-cols-3">

@@ -59,7 +59,13 @@ export class AuthController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   me(@Request() request: AuthenticatedRequest) {
-    return { user: request.user };
+    return {
+      user: {
+        id: request.user.sub,
+        email: request.user.email,
+        role: request.user.role,
+      },
+    };
   }
 
   @Get('admin-check')
