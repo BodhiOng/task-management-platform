@@ -16,22 +16,43 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import type { AuthenticatedUser } from './types/authenticated-user.js';
 import { UserRole } from '../database/entities/user.entity.js';
+import { EventsService } from '../events/events.service.js';
+import { TrackedEventName } from '../events/event-name.js';
 
 type AuthenticatedRequest = ExpressRequest & { user: AuthenticatedUser };
 
 @Controller('auth')
 @ApiTags('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly eventsService: EventsService,
+  ) {}
 
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  async register(@Body() dto: RegisterDto, @Request() request: ExpressRequest) {
+    const result = await this.authService.register(dto);
+    await this.eventsService.record({
+      name: TrackedEventName.REGISTERED,
+      userId: result.user.id,
+      sessionId: this.getSessionId(request),
+      route: request.url,
+      metadata: { authMethod: 'password' },
+    });
+    return result;
   }
 
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Request() request: ExpressRequest) {
+    const result = await this.authService.login(dto);
+    await this.eventsService.record({
+      name: TrackedEventName.LOGGED_IN,
+      userId: result.user.id,
+      sessionId: this.getSessionId(request),
+      route: request.url,
+      metadata: { authMethod: 'password' },
+    });
+    return result;
   }
 
   @Get('me')
@@ -50,5 +71,10 @@ export class AuthController {
       message: 'Admin access granted',
       user: request.user,
     };
+  }
+
+  private getSessionId(request: ExpressRequest) {
+    const sessionId = request.headers['x-session-id'];
+    return Array.isArray(sessionId) ? sessionId[0] : sessionId;
   }
 }

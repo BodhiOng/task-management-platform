@@ -28,7 +28,7 @@ export class TasksService {
       .createQueryBuilder('task')
       .leftJoinAndSelect('task.creator', 'creator')
       .leftJoinAndSelect('task.assignee', 'assignee')
-      .where('task.archived_at IS NULL');
+      .where('task.archivedAt IS NULL');
 
     if (query.status) {
       queryBuilder.andWhere('task.status = :status', { status: query.status });
@@ -44,7 +44,7 @@ export class TasksService {
     }
 
     const sortColumns = {
-      createdAt: 'task.created_at',
+      createdAt: 'task.createdAt',
       title: 'task.title',
       priority: 'task.priority',
       status: 'task.status',
