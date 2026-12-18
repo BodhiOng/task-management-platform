@@ -169,7 +169,12 @@ export class TasksService {
   }
 
   private assertAssignmentPermission(assigneeId: string | null | undefined, user: AuthenticatedUser) {
-    if (assigneeId !== undefined && user.role !== UserRole.ADMIN) {
+    if (
+      assigneeId !== undefined &&
+      assigneeId !== null &&
+      user.role !== UserRole.ADMIN &&
+      assigneeId !== user.sub
+    ) {
       throw new ForbiddenException('Only admins can assign tasks');
     }
   }
