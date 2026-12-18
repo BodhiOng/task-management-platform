@@ -9,8 +9,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Comment } from './comment.entity.js';
-import { User } from './user.entity.js';
+import type { Comment } from './comment.entity.js';
+import type { User } from './user.entity.js';
 
 export enum TaskStatus {
   TODO = 'todo',
@@ -47,18 +47,18 @@ export class Task {
   @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
   archivedAt!: Date | null;
 
-  @ManyToOne(() => User, (user) => user.createdTasks, { nullable: false })
+  @ManyToOne('User', (user: User) => user.createdTasks, { nullable: false })
   @JoinColumn({ name: 'created_by_id' })
   creator!: User;
 
-  @ManyToOne(() => User, (user) => user.assignedTasks, {
+  @ManyToOne('User', (user: User) => user.assignedTasks, {
     nullable: true,
     onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'assignee_id' })
   assignee!: User | null;
 
-  @OneToMany(() => Comment, (comment) => comment.task)
+  @OneToMany('Comment', (comment: Comment) => comment.task)
   comments!: Comment[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

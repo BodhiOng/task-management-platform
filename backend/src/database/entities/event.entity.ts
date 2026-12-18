@@ -7,7 +7,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { User } from './user.entity.js';
+import type { User } from './user.entity.js';
 
 @Entity({ name: 'events' })
 @Index('idx_events_name', ['name'])
@@ -20,17 +20,17 @@ export class Event {
   @Column({ length: 100 })
   name!: string;
 
-  @ManyToOne(() => User, (user) => user.events, {
+  @ManyToOne('User', (user: User) => user.events, {
     nullable: true,
     onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'user_id' })
   user!: User | null;
 
-  @Column({ name: 'session_id', length: 100, nullable: true })
+  @Column({ name: 'session_id', type: 'varchar', length: 100, nullable: true })
   sessionId!: string | null;
 
-  @Column({ length: 500, nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   route!: string | null;
 
   @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })

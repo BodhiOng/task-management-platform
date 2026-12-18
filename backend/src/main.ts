@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { env } from './config/env.js';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
@@ -13,7 +14,7 @@ async function bootstrap() {
     }),
   );
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    origin: env.frontendUrl,
   });
 
   const swaggerConfig = new DocumentBuilder()
@@ -25,6 +26,6 @@ async function bootstrap() {
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('docs', app, swaggerDocument);
 
-  await app.listen(process.env.PORT ?? 3001);
+  await app.listen(env.port);
 }
 await bootstrap();

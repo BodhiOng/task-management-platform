@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { env } from './config/env.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -18,8 +19,8 @@ import { User } from './database/entities/user.entity.js';
     TypeOrmModule.forRoot({
       type: 'postgres',
       url:
-        process.env.DATABASE_URL ??
-        'postgresql://task_user:task_password@localhost:5432/task_management',
+        env.databaseUrl ??
+        'postgresql://task_user:task_password@localhost:5433/task_management',
       entities: [User, Task, Comment, Event],
       synchronize: false,
     }),

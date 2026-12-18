@@ -55,7 +55,7 @@ docker compose ps
 Backend values are documented in [backend/.env.example](backend/.env.example):
 
 - `PORT` — API port, default `3001`.
-- `DATABASE_URL` — PostgreSQL connection string.
+- `DATABASE_URL` — PostgreSQL connection string; Docker exposes PostgreSQL on host port `5433`.
 - `JWT_SECRET` — secret used to sign JWTs; replace the development value locally.
 - `FRONTEND_URL` — frontend origin used by CORS.
 

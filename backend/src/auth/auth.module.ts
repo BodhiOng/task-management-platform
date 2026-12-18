@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { env } from '../config/env.js';
 import { User } from '../database/entities/user.entity.js';
 import { EventsModule } from '../events/events.module.js';
 import { AuthController } from './auth.controller.js';
@@ -13,7 +14,7 @@ import { RolesGuard } from './guards/roles.guard.js';
     TypeOrmModule.forFeature([User]),
     EventsModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET ?? 'development-only-secret',
+      secret: env.jwtSecret,
       signOptions: { expiresIn: '1h' },
     }),
   ],

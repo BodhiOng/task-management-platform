@@ -8,8 +8,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Task } from './task.entity.js';
-import { User } from './user.entity.js';
+import type { Task } from './task.entity.js';
+import type { User } from './user.entity.js';
 
 @Entity({ name: 'comments' })
 @Index('idx_comments_task_id', ['task'])
@@ -21,14 +21,14 @@ export class Comment {
   @Column({ type: 'text' })
   body!: string;
 
-  @ManyToOne(() => Task, (task) => task.comments, {
+  @ManyToOne('Task', (task: Task) => task.comments, {
     nullable: false,
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'task_id' })
   task!: Task;
 
-  @ManyToOne(() => User, (user) => user.comments, { nullable: false })
+  @ManyToOne('User', (user: User) => user.comments, { nullable: false })
   @JoinColumn({ name: 'author_id' })
   author!: User;
 

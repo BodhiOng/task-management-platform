@@ -6,9 +6,9 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Comment } from './comment.entity.js';
-import { Event } from './event.entity.js';
-import { Task } from './task.entity.js';
+import type { Comment } from './comment.entity.js';
+import type { Event } from './event.entity.js';
+import type { Task } from './task.entity.js';
 
 export enum UserRole {
   ADMIN = 'admin',
@@ -29,16 +29,16 @@ export class User {
   @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
   role!: UserRole;
 
-  @OneToMany(() => Task, (task) => task.creator)
+  @OneToMany('Task', (task: Task) => task.creator)
   createdTasks!: Task[];
 
-  @OneToMany(() => Task, (task) => task.assignee)
+  @OneToMany('Task', (task: Task) => task.assignee)
   assignedTasks!: Task[];
 
-  @OneToMany(() => Comment, (comment) => comment.author)
+  @OneToMany('Comment', (comment: Comment) => comment.author)
   comments!: Comment[];
 
-  @OneToMany(() => Event, (event) => event.user)
+  @OneToMany('Event', (event: Event) => event.user)
   events!: Event[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
